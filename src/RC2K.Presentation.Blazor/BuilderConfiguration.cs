@@ -1,5 +1,7 @@
+using Azure.Storage.Blobs;
 using Blazor.Analytics;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -172,6 +174,16 @@ public static class BuilderConfiguration
     /// </summary>
     private static WebApplicationBuilder ConfigureIdentity(this WebApplicationBuilder builder)
     {
+        // Persist Data Protection keys to blob storage so auth cookies survive pod
+        // restarts/scale-to-zero (default key storage is ephemeral per-instance).
+        string dataProtectionConnectionString = builder.Configuration["BlobStorage:ConnectionString"]
+            ?? throw new MissingConfigurationKeyException("BlobStorage:ConnectionString");
+        var dataProtectionContainerClient = new BlobContainerClient(dataProtectionConnectionString, "data-protection-keys");
+        dataProtectionContainerClient.CreateIfNotExists();
+        builder.Services
+            .AddDataProtection()
+            .PersistKeysToAzureBlobStorage(dataProtectionContainerClient.GetBlobClient("keys.xml"));
+
         builder.Services
             .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
