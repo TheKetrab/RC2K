@@ -9,6 +9,7 @@ using MudBlazor.Services;
 using RC2K.DataAccess.Database;
 using RC2K.DataAccess.Dynamic;
 using RC2K.DataAccess.Dynamic.EnvironmentProviders;
+using RC2K.DataAccess.Interfaces;
 using RC2K.DomainModel.Exceptions;
 using RC2K.Logic;
 using RC2K.Logic.Interfaces;
@@ -180,9 +181,20 @@ public static class BuilderConfiguration
             ?? throw new MissingConfigurationKeyException("BlobStorage:ConnectionString");
         var dataProtectionContainerClient = new BlobContainerClient(dataProtectionConnectionString, "data-protection-keys");
         dataProtectionContainerClient.CreateIfNotExists();
+
+        IEnvironmentProvider environmentProvider = builder.Configuration["ASPNETCORE_ENVIRONMENT"] switch
+        {
+            "Development" => new DevEnvironmentProvider(),
+            "Production" => new ProdEnvironmentProvider(),
+            _ => throw new ArgumentException(
+                $"Unknown environment: {builder.Configuration["ASPNETCORE_ENVIRONMENT"]}"
+                + " (Set up proper env var ASPNETCORE_ENVIRONMENT")
+        };
+        string authKeyName = environmentProvider.GetPersistentServerAuthKeyName();
+
         builder.Services
             .AddDataProtection()
-            .PersistKeysToAzureBlobStorage(dataProtectionContainerClient.GetBlobClient("keys.xml"));
+            .PersistKeysToAzureBlobStorage(dataProtectionContainerClient.GetBlobClient(authKeyName));
 
         builder.Services
             .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
