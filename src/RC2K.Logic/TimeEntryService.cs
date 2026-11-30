@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging;
 using RC2K.DataAccess.Interfaces.Repositories;
 using RC2K.DomainModel;
+using RC2K.Extensions;
 using RC2K.Logic.Interfaces;
 using RC2K.Logic.Interfaces.Dtos;
 using RC2K.Logic.Interfaces.Fillers;
@@ -168,7 +169,7 @@ public class TimeEntryService : ITimeEntryService
             DriverId = driverId,
             Proofs = proofs,
             UploadTime = DateTime.UtcNow,
-            Time = new TimeOnly(0, min, sec, cc * 10),
+            Time = (min * 6000 + sec * 100 + cc).ToTimeOnly(),
             Labels = labels
         };
 
