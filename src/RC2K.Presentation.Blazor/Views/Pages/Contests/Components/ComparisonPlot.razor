@@ -1,0 +1,67 @@
+﻿@using RC2K.Presentation.Blazor.ViewModels
+
+<MudChart ChartType="ChartType.Line"
+          ChartSeries="@_series"
+          ChartLabels="@Labels.ToArray()"
+          ChartOptions="@_chartOptions"
+          Width="@Width"
+          Height="@Height"
+          CanHideSeries="true"/>
+
+@code {
+
+    [Parameter]
+    public required IReadOnlyList<string> Labels { get; set; }
+
+    [Parameter]
+    public required IReadOnlyList<ComparisonPlotSeries> Series { get; set; }
+
+    [Parameter]
+    public string Width { get; set; } = "100%";
+
+    [Parameter]
+    public string Height { get; set; } = "700px";
+
+    private List<ChartSeries<double>> _series = [];
+
+    private static readonly LineChartOptions _chartOptions = new()
+    {
+        YAxisTicks = 5,
+        YAxisSuggestedMax = 100,
+        YAxisFormat = "0'%'",
+        InterpolationOption = InterpolationOption.NaturalSpline,
+        ShowDataMarkers = true,
+        XAxisLabelRotation = 60,
+        LineStrokeWidth = 2,
+        ConnectNullPoints = false,
+    };
+
+    private const double MinDisplayRatio = 0.65;
+
+    protected override void OnParametersSet()
+    {
+        _series = Series.Select(s => new ChartSeries<double>
+        {
+            Name = s.Name,
+            Data = Labels.Select((_, i) => GetRatio(i, s.Times) * 100).ToArray(),
+            TooltipYValueFormat = "0'%'",
+        }).ToList();
+    }
+
+    private double? GetRatio(int stageIndex, IReadOnlyList<TimeSpan?> times)
+    {
+        var bestTime = Series
+            .Select(s => s.Times.ElementAtOrDefault(stageIndex))
+            .Where(t => t is { } ts && ts > TimeSpan.Zero)
+            .Min();
+
+        var time = times.ElementAtOrDefault(stageIndex);
+        if (bestTime is null || time is not { } t || t <= TimeSpan.Zero)
+        {
+            return null;
+        }
+
+        var ratio = bestTime.Value.TotalSeconds / t.TotalSeconds;
+        return ratio < MinDisplayRatio ? null : ratio;
+    }
+}
