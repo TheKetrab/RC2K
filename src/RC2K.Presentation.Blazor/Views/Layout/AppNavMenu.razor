@@ -1,4 +1,5 @@
-﻿@rendermode InteractiveServer
+﻿@using RC2K.Presentation.Blazor.AuthProxy
+@rendermode InteractiveServer
 
 @inherits BaseNavMenu
 
@@ -7,7 +8,7 @@
     {
         if (menuItem.Item == "Admin")
         {
-            <AuthorizeView Roles="Auth.AdminRole">
+            <AuthorizeView Roles="@Auth.AdminRole">
                 <Authorized>
                     @RenderMenuItem(menuItem)
                 </Authorized>
