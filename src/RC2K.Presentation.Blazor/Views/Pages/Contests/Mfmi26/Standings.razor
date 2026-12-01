@@ -1,6 +1,7 @@
 ﻿@rendermode InteractiveServer
 
 @using RC2K.Presentation.Blazor.Views.Pages.Contests.Components
+@using RC2K.Presentation.Blazor.Views.Pages.Contests.Definitions
 @using RC2K.Utils;
 
 @page "/contests/mfmi26/standings"
@@ -22,13 +23,80 @@
                GetCompetitionDayFunc="Mfmi26Helper.GetCompetitionDay"
                IgnoreCacheGet="IgnoreCache"/>
 
+@if (_stagesNames.Count > 0)
+{
+    <ComparisonPlot PlotLabels="_stagesNames" Series="_comparisonSeries" WorldRecordTimes="_worldRecordTimes" WorldRecordDriverNames="_worldRecordDrivers" Width="100%" />
+}
+
 @code {
+
+    private List<string> _stagesNames = [];
+    private List<ComparisonPlotSeries> _comparisonSeries = [];
+    private List<TimeSpan?> _worldRecordTimes = [];
+    private List<string?> _worldRecordDrivers = [];
 
     [Parameter]
     public string? Rally { get; set; }
 
     [SupplyParameterFromQuery]
     public bool IgnoreCache { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadComparisonData();
+    }
+
+    /// <summary>
+    /// Builds stage labels and per-driver time series (for <see cref="ComparisonPlot"/>) for the current rally,
+    /// mirroring the stage fetch/standings logic used by <see cref="RC2K.Presentation.Blazor.Views.Pages.Contests.Components.MfmiStandings"/>.
+    /// </summary>
+    private async Task LoadComparisonData()
+    {
+        var stages = (await StageService.GetAllByRallyCode(RallyCode))
+            .Where(x => x.Direction == DomainModel.Direction.Simulation)
+            .ToList();
+
+        int competitionDay = Mfmi26Helper.GetCompetitionDay();
+        List<string> stagesNames = [];
+        List<TimeSpan?> worldRecordTimes = [];
+        List<string?> worldRecordDrivers = [];
+        Dictionary<string, List<TimeSpan?>> timesByDriver = [];
+
+        foreach (var stage in stages)
+        {
+            stagesNames.Add(stage.StageData!.Name);
+
+            var standings = MfmiHelper.IsStageAllowedToDisplayForCompetitionDay(competitionDay, stage.Code)
+                ? await MfmiHelper.GetStandingsInfo(TimeEntryService, stage, "MFMI26")
+                : [];
+
+            var worldRecord = await TimeEntryService.GetMfmiWorldRecord(stage.Id);
+            worldRecordTimes.Add(worldRecord?.Time.ToTimeSpan());
+            worldRecordDrivers.Add($"{worldRecord?.Driver?.FriendlyName} ({worldRecord?.Labels})");
+
+            foreach (var s in standings)
+            {
+                if (!timesByDriver.TryGetValue(s.Driver.FriendlyName, out var times))
+                {
+                    // driver seen for the first time: back-fill earlier stages as missing
+                    times = Enumerable.Repeat((TimeSpan?)null, stagesNames.Count - 1).ToList();
+                    timesByDriver[s.Driver.FriendlyName] = times;
+                }
+                times.Add(s.Time);
+            }
+
+            // any driver without an entry on this stage is missing/DNF for it
+            foreach (var times in timesByDriver.Values.Where(t => t.Count < stagesNames.Count))
+            {
+                times.Add(null);
+            }
+        }
+
+        _stagesNames = stagesNames;
+        _worldRecordTimes = worldRecordTimes;
+        _worldRecordDrivers = worldRecordDrivers;
+        _comparisonSeries = timesByDriver.Select(kv => new ComparisonPlotSeries(kv.Key, kv.Value)).ToList();
+    }
 
     private RallyCode RallyCode
     {
