@@ -15,7 +15,7 @@
 
 <MudChart ChartType="ChartType.Line"
           ChartSeries="@_series"
-          ChartLabels="@Labels.ToArray()"
+          ChartLabels="@PlotLabels.ToArray()"
           ChartOptions="@_chartOptions"
           Width="@Width"
           Height="@Height"
@@ -25,7 +25,7 @@
 @code {
 
     [Parameter]
-    public required IReadOnlyList<string> Labels { get; set; }
+    public required IReadOnlyList<string> PlotLabels { get; set; }
 
     [Parameter]
     public required IReadOnlyList<ComparisonPlotSeries> Series { get; set; }
@@ -46,7 +46,7 @@
     private List<ChartSeries<double>> _series = [];
     private ComparisonPlotReference _reference = ComparisonPlotReference.BestTime;
     private int _worldRecordSeriesIndex = -1;
-    private Dictionary<string, (string DriverName, string Time)> _worldRecordHoldersByLabel = [];
+    private Dictionary<string, (string DriverName, string Time)> _worldRecordHoldersByPlotLabel = [];
 
     private static readonly LineChartOptions _chartOptions = new()
     {
@@ -64,7 +64,7 @@
 
     protected override void OnParametersSet()
     {
-        _worldRecordHoldersByLabel = Labels
+        _worldRecordHoldersByPlotLabel = PlotLabels
             .Select((label, i) => (
                 label,
                 driver: WorldRecordDriverNames?.ElementAtOrDefault(i),
@@ -86,7 +86,7 @@
         _series = Series.Select(s => new ChartSeries<double>
         {
             Name = s.Name,
-            Data = Labels.Select((_, i) => GetRatio(i, s.Times) * 100).ToArray(),
+            Data = PlotLabels.Select((_, i) => GetRatio(i, s.Times) * 100).ToArray(),
             TooltipYValueFormat = "0'%'",
         }).ToList();
 
@@ -97,7 +97,7 @@
             _series.Add(new ChartSeries<double>
             {
                 Name = "MFMI WR",
-                Data = Labels.Select((_, i) => GetRatio(i, WorldRecordTimes) * 100).ToArray(),
+                Data = PlotLabels.Select((_, i) => GetRatio(i, WorldRecordTimes) * 100).ToArray(),
                 TooltipYValueFormat = "0'%'",
             });
         }
@@ -113,7 +113,7 @@
     private string GetTooltipTitle(SvgPath segment)
     {
         if (segment.Index == _worldRecordSeriesIndex &&
-            _worldRecordHoldersByLabel.TryGetValue(segment.LabelXValue, out var worldRecord))
+            _worldRecordHoldersByPlotLabel.TryGetValue(segment.LabelXValue, out var worldRecord))
         {
             return worldRecord.DriverName;
         }
@@ -124,7 +124,7 @@
     private string GetTooltipSubtitle(SvgPath segment)
     {
         if (segment.Index == _worldRecordSeriesIndex &&
-            _worldRecordHoldersByLabel.TryGetValue(segment.LabelXValue, out var worldRecord))
+            _worldRecordHoldersByPlotLabel.TryGetValue(segment.LabelXValue, out var worldRecord))
         {
             return worldRecord.Time;
         }

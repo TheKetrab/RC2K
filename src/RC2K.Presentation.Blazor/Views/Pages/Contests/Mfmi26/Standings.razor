@@ -23,14 +23,14 @@
                GetCompetitionDayFunc="Mfmi26Helper.GetCompetitionDay"
                IgnoreCacheGet="IgnoreCache"/>
 
-@if (_stageLabels.Count > 0)
+@if (_stagesNames.Count > 0)
 {
-    <ComparisonPlot Labels="_stageLabels" Series="_comparisonSeries" WorldRecordTimes="_worldRecordTimes" WorldRecordDriverNames="_worldRecordDrivers" Width="100%" />
+    <ComparisonPlot PlotLabels="_stagesNames" Series="_comparisonSeries" WorldRecordTimes="_worldRecordTimes" WorldRecordDriverNames="_worldRecordDrivers" Width="100%" />
 }
 
 @code {
 
-    private List<string> _stageLabels = [];
+    private List<string> _stagesNames = [];
     private List<ComparisonPlotSeries> _comparisonSeries = [];
     private List<TimeSpan?> _worldRecordTimes = [];
     private List<string?> _worldRecordDrivers = [];
@@ -57,14 +57,14 @@
             .ToList();
 
         int competitionDay = Mfmi26Helper.GetCompetitionDay();
-        List<string> labels = [];
+        List<string> stagesNames = [];
         List<TimeSpan?> worldRecordTimes = [];
         List<string?> worldRecordDrivers = [];
         Dictionary<string, List<TimeSpan?>> timesByDriver = [];
 
         foreach (var stage in stages)
         {
-            labels.Add(stage.StageData!.Name);
+            stagesNames.Add(stage.StageData!.Name);
 
             var standings = MfmiHelper.IsStageAllowedToDisplayForCompetitionDay(competitionDay, stage.Code)
                 ? await MfmiHelper.GetStandingsInfo(TimeEntryService, stage, "MFMI26")
@@ -79,20 +79,20 @@
                 if (!timesByDriver.TryGetValue(s.Driver.FriendlyName, out var times))
                 {
                     // driver seen for the first time: back-fill earlier stages as missing
-                    times = Enumerable.Repeat((TimeSpan?)null, labels.Count - 1).ToList();
+                    times = Enumerable.Repeat((TimeSpan?)null, stagesNames.Count - 1).ToList();
                     timesByDriver[s.Driver.FriendlyName] = times;
                 }
                 times.Add(s.Time);
             }
 
             // any driver without an entry on this stage is missing/DNF for it
-            foreach (var times in timesByDriver.Values.Where(t => t.Count < labels.Count))
+            foreach (var times in timesByDriver.Values.Where(t => t.Count < stagesNames.Count))
             {
                 times.Add(null);
             }
         }
 
-        _stageLabels = labels;
+        _stagesNames = stagesNames;
         _worldRecordTimes = worldRecordTimes;
         _worldRecordDrivers = worldRecordDrivers;
         _comparisonSeries = timesByDriver.Select(kv => new ComparisonPlotSeries(kv.Key, kv.Value)).ToList();
