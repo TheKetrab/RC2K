@@ -25,13 +25,15 @@
 
 @if (_stageLabels.Count > 0)
 {
-    <ComparisonPlot Labels="_stageLabels" Series="_comparisonSeries" Width="100%" />
+    <ComparisonPlot Labels="_stageLabels" Series="_comparisonSeries" WorldRecordTimes="_worldRecordTimes" WorldRecordDriverNames="_worldRecordDrivers" Width="100%" />
 }
 
 @code {
 
     private List<string> _stageLabels = [];
     private List<ComparisonPlotSeries> _comparisonSeries = [];
+    private List<TimeSpan?> _worldRecordTimes = [];
+    private List<string?> _worldRecordDrivers = [];
 
     [Parameter]
     public string? Rally { get; set; }
@@ -56,6 +58,8 @@
 
         int competitionDay = Mfmi26Helper.GetCompetitionDay();
         List<string> labels = [];
+        List<TimeSpan?> worldRecordTimes = [];
+        List<string?> worldRecordDrivers = [];
         Dictionary<string, List<TimeSpan?>> timesByDriver = [];
 
         foreach (var stage in stages)
@@ -65,6 +69,10 @@
             var standings = MfmiHelper.IsStageAllowedToDisplayForCompetitionDay(competitionDay, stage.Code)
                 ? await MfmiHelper.GetStandingsInfo(TimeEntryService, stage, "MFMI26")
                 : [];
+
+            var worldRecord = await TimeEntryService.GetMfmiWorldRecord(stage.Id);
+            worldRecordTimes.Add(worldRecord?.Time.ToTimeSpan());
+            worldRecordDrivers.Add($"{worldRecord?.Driver?.FriendlyName} ({worldRecord?.Labels})");
 
             foreach (var s in standings)
             {
@@ -85,6 +93,8 @@
         }
 
         _stageLabels = labels;
+        _worldRecordTimes = worldRecordTimes;
+        _worldRecordDrivers = worldRecordDrivers;
         _comparisonSeries = timesByDriver.Select(kv => new ComparisonPlotSeries(kv.Key, kv.Value)).ToList();
     }
 

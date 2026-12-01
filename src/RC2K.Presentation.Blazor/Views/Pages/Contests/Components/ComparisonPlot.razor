@@ -1,4 +1,17 @@
+@using MudBlazor.Charts
 ﻿@using RC2K.Presentation.Blazor.ViewModels
+
+<div style="display: flex; justify-content: flex-end;">
+    <MudSelect T="ComparisonPlotReference"
+               Value="_reference"
+               ValueChanged="HandleReferenceChanged"
+               Variant="Variant.Outlined"
+               Dense="true"
+               Style="width: 260px;">
+        <MudSelectItem Value="ComparisonPlotReference.BestTime">Reference to best time</MudSelectItem>
+        <MudSelectItem Value="ComparisonPlotReference.MfmiWorldRecord">Reference to MFMI WR</MudSelectItem>
+    </MudSelect>
+</div>
 
 <MudChart ChartType="ChartType.Line"
           ChartSeries="@_series"
@@ -6,6 +19,7 @@
           ChartOptions="@_chartOptions"
           Width="@Width"
           Height="@Height"
+          TooltipTemplate="@RenderTooltip"
           CanHideSeries="true"/>
 
 @code {
@@ -17,12 +31,22 @@
     public required IReadOnlyList<ComparisonPlotSeries> Series { get; set; }
 
     [Parameter]
+    public IReadOnlyList<TimeSpan?>? WorldRecordTimes { get; set; }
+
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<string?>? WorldRecordDriverNames { get; set; }
+
+    [Parameter]
     public string Width { get; set; } = "100%";
 
     [Parameter]
     public string Height { get; set; } = "700px";
 
     private List<ChartSeries<double>> _series = [];
+    private ComparisonPlotReference _reference = ComparisonPlotReference.BestTime;
+    private int _worldRecordSeriesIndex = -1;
+    private Dictionary<string, (string DriverName, string Time)> _worldRecordHoldersByLabel = [];
 
     private static readonly LineChartOptions _chartOptions = new()
     {
@@ -40,28 +64,90 @@
 
     protected override void OnParametersSet()
     {
+        _worldRecordHoldersByLabel = Labels
+            .Select((label, i) => (
+                label,
+                driver: WorldRecordDriverNames?.ElementAtOrDefault(i),
+                time: WorldRecordTimes?.ElementAtOrDefault(i)))
+            .Where(x => !string.IsNullOrWhiteSpace(x.driver) && x.time is not null)
+            .ToDictionary(x => x.label, x => (DriverName: x.driver!, Time: x.time!.Value.ToString(@"h\:mm\:ss\.ff")));
+
+        RecalculateSeries();
+    }
+
+    private void HandleReferenceChanged(ComparisonPlotReference reference)
+    {
+        _reference = reference;
+        RecalculateSeries();
+    }
+
+    private void RecalculateSeries()
+    {
         _series = Series.Select(s => new ChartSeries<double>
         {
             Name = s.Name,
             Data = Labels.Select((_, i) => GetRatio(i, s.Times) * 100).ToArray(),
             TooltipYValueFormat = "0'%'",
         }).ToList();
+
+        _worldRecordSeriesIndex = -1;
+        if (_reference == ComparisonPlotReference.MfmiWorldRecord && WorldRecordTimes is not null)
+        {
+            _worldRecordSeriesIndex = _series.Count;
+            _series.Add(new ChartSeries<double>
+            {
+                Name = "MFMI WR",
+                Data = Labels.Select((_, i) => GetRatio(i, WorldRecordTimes) * 100).ToArray(),
+                TooltipYValueFormat = "0'%'",
+            });
+        }
+    }
+
+    private RenderFragment<(SvgPath Segment, string Color)> RenderTooltip => context =>
+        @<ChartTooltip Title="@GetTooltipTitle(context.Segment)"
+                       Subtitle="@GetTooltipSubtitle(context.Segment)"
+                       Color="@context.Color"
+                       X="0"
+                       Y="0" />;
+
+    private string GetTooltipTitle(SvgPath segment)
+    {
+        if (segment.Index == _worldRecordSeriesIndex &&
+            _worldRecordHoldersByLabel.TryGetValue(segment.LabelXValue, out var worldRecord))
+        {
+            return worldRecord.DriverName;
+        }
+
+        return segment.LabelYValue;
+    }
+
+    private string GetTooltipSubtitle(SvgPath segment)
+    {
+        if (segment.Index == _worldRecordSeriesIndex &&
+            _worldRecordHoldersByLabel.TryGetValue(segment.LabelXValue, out var worldRecord))
+        {
+            return worldRecord.Time;
+        }
+
+        return string.Empty;
     }
 
     private double? GetRatio(int stageIndex, IReadOnlyList<TimeSpan?> times)
     {
-        var bestTime = Series
-            .Select(s => s.Times.ElementAtOrDefault(stageIndex))
-            .Where(t => t is { } ts && ts > TimeSpan.Zero)
-            .Min();
+        var referenceTime = _reference == ComparisonPlotReference.MfmiWorldRecord
+            ? WorldRecordTimes?.ElementAtOrDefault(stageIndex)
+            : Series
+                .Select(s => s.Times.ElementAtOrDefault(stageIndex))
+                .Where(t => t is { } ts && ts > TimeSpan.Zero)
+                .Min();
 
         var time = times.ElementAtOrDefault(stageIndex);
-        if (bestTime is null || time is not { } t || t <= TimeSpan.Zero)
+        if (referenceTime is not { } reference || reference <= TimeSpan.Zero || time is not { } t || t <= TimeSpan.Zero)
         {
             return null;
         }
 
-        var ratio = bestTime.Value.TotalSeconds / t.TotalSeconds;
+        var ratio = reference.TotalSeconds / t.TotalSeconds;
         return ratio < MinDisplayRatio ? null : ratio;
     }
 }
