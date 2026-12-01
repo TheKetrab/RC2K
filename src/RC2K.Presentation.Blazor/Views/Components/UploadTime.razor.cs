@@ -99,10 +99,18 @@ public partial class UploadTime
             List<(int, int, int, string)> ocrResults = [];
             foreach (var f in _files)
             {
-                using var originalStream = f.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024); // max 5MB
-
                 var uploadStream = new MemoryStream();
-                await originalStream.CopyToAsync(uploadStream);
+                try
+                {
+                    using var originalStream = f.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024); // max 5MB
+                    await originalStream.CopyToAsync(uploadStream);
+                }
+                catch (IOException)
+                {
+                    MessageHelper.ShowError($"File '{f.Name}' is too large. Maximum allowed size is 5MB.");
+                    await uploadStream.DisposeAsync();
+                    continue;
+                }
                 uploadStream.Position = 0;
 
                 string fileName = f.Name;

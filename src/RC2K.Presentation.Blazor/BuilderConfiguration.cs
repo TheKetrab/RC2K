@@ -1,5 +1,7 @@
+using Azure.Storage.Blobs;
 using Blazor.Analytics;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -7,6 +9,7 @@ using MudBlazor.Services;
 using RC2K.DataAccess.Database;
 using RC2K.DataAccess.Dynamic;
 using RC2K.DataAccess.Dynamic.EnvironmentProviders;
+using RC2K.DataAccess.Interfaces;
 using RC2K.DomainModel.Exceptions;
 using RC2K.Logic;
 using RC2K.Logic.Interfaces;
@@ -162,7 +165,7 @@ public static class BuilderConfiguration
             .ReadFrom.Configuration(builder.Configuration)
             .Enrich.WithExceptionDetails()
             .Enrich.WithEnvironmentName()
-            .WriteTo.Console());
+            .WriteTo.Console(new Serilog.Formatting.Json.JsonFormatter()));
 
         return builder;
     }
@@ -172,6 +175,27 @@ public static class BuilderConfiguration
     /// </summary>
     private static WebApplicationBuilder ConfigureIdentity(this WebApplicationBuilder builder)
     {
+        // Persist Data Protection keys to blob storage so auth cookies survive pod
+        // restarts/scale-to-zero (default key storage is ephemeral per-instance).
+        string dataProtectionConnectionString = builder.Configuration["BlobStorage:ConnectionString"]
+            ?? throw new MissingConfigurationKeyException("BlobStorage:ConnectionString");
+        var dataProtectionContainerClient = new BlobContainerClient(dataProtectionConnectionString, "data-protection-keys");
+        dataProtectionContainerClient.CreateIfNotExists();
+
+        IEnvironmentProvider environmentProvider = builder.Configuration["ASPNETCORE_ENVIRONMENT"] switch
+        {
+            "Development" => new DevEnvironmentProvider(),
+            "Production" => new ProdEnvironmentProvider(),
+            _ => throw new ArgumentException(
+                $"Unknown environment: {builder.Configuration["ASPNETCORE_ENVIRONMENT"]}"
+                + " (Set up proper env var ASPNETCORE_ENVIRONMENT")
+        };
+        string authKeyName = environmentProvider.GetPersistentServerAuthKeyName();
+
+        builder.Services
+            .AddDataProtection()
+            .PersistKeysToAzureBlobStorage(dataProtectionContainerClient.GetBlobClient(authKeyName));
+
         builder.Services
             .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>

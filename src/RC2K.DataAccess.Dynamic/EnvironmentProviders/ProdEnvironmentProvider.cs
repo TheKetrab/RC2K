@@ -4,6 +4,6 @@ namespace RC2K.DataAccess.Dynamic.EnvironmentProviders;
 
 public class ProdEnvironmentProvider : IEnvironmentProvider
 {
-    public string ResolveContainerName(string entityName) =>
-        $"{entityName}-prod";    
+    public string GetPersistentServerAuthKeyName() => "auth-key-prod.xml";
+    public string ResolveContainerName(string entityName) => $"{entityName}-prod";    
 }
