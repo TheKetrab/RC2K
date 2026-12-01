@@ -56,6 +56,9 @@ public class AuthTimeEntryServiceProxy(
     public Task<Dictionary<(int stageId, int carId), long>> GetBestTimesForDriver(Guid driverId) =>
         service.GetBestTimesForDriver(driverId);
 
+    public Task<TimeEntry?> GetMfmiWorldRecord(int stageId, CancellationToken ct = default) =>
+        service.GetMfmiWorldRecord(stageId, ct);
+
     public async Task<Result> Upload(
         int stageId, int carId, Guid driverId,
         int min, int sec, int cc,
