@@ -12,6 +12,7 @@ public interface ITimeEntryService
 
     Task<List<TimeEntry>> Get(int stageId, int? carId = null, CancellationToken ct = default, bool hideMfmi26 = true);
     Task<Dictionary<(int stageId, int carId), long>> GetBestTimesForDriver(Guid driverId);
+    Task<TimeEntry?> GetMfmiWorldRecord(int stageId, CancellationToken ct = default);
     Task<List<TimeEntry>> GetAllNotVerified();
     Task Verify(List<TimeEntry> timeEntries, Guid verifierId, string comment);
     Task Verify(List<TimeEntry> timeEntries, string comment);

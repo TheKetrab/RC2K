@@ -21,6 +21,7 @@ public class TimeEntryService : ITimeEntryService
     private const string BestTimesForDriverCacheKey = "TimeEntryRepository_BestTimesForDriverKey";
     private const string ByStageIdCacheKey = "TimeEntryRepository_ByStageId";
     private const string ByStageIdAndCarIdCacheKey = "TimeEntryRepository_ByStageIdAndCarId";
+    private const string MfmiWorldRecordCacheKey = "TimeEntryRepository_MfmiWorldRecord";
     private readonly HashSet<string> _cachedKeys = [];
     
     public TimeEntryService(ITimeEntryRepository timeEntryRepository,
@@ -320,6 +321,25 @@ public class TimeEntryService : ITimeEntryService
     }
         
 
+    public async Task<TimeEntry?> GetMfmiWorldRecord(int stageId, CancellationToken ct = default)
+    {
+        string cacheKey = $"{MfmiWorldRecordCacheKey}_{stageId}";
+        if (_cache.TryGetValue<TimeEntry>(cacheKey, out var cachedValue))
+        {
+            return cachedValue;
+        }
+
+        var timeEntry = await _timeEntryRepository.GetMfmiWorldRecord(stageId, ct);
+        if (timeEntry is not null)
+        {
+            await timeEntry.FillFullData(_fillers.TimeEntryFiller, _fillers, ct);
+        }
+
+        SetCachedValue(cacheKey, timeEntry);
+
+        return timeEntry;
+    }
+
     private void SetCachedValue<T>(string cacheKey, T value)
     {
         _cachedKeys.Add(cacheKey);
@@ -333,7 +353,8 @@ public class TimeEntryService : ITimeEntryService
         {
             if (cachedKey.StartsWith(BestTimesForDriverCacheKey) ||
                 cachedKey.StartsWith($"{ByStageIdCacheKey}_{stageId}") ||
-                cachedKey.StartsWith($"{ByStageIdAndCarIdCacheKey}_{stageId}"))
+                cachedKey.StartsWith($"{ByStageIdAndCarIdCacheKey}_{stageId}") ||
+                cachedKey.StartsWith($"{MfmiWorldRecordCacheKey}_{stageId}"))
             {
                 toRemove.Add(cachedKey);
             }

@@ -75,6 +75,19 @@ public class TimeEntryRepository(Database database, TimeEntryMapper mapper, IEnv
         return await FetchAll(query, ct);
     }
 
+    public async Task<TimeEntry?> GetMfmiWorldRecord(int stageId, CancellationToken ct = default)
+    {
+        var query = new QueryDefinition(@"
+            SELECT TOP 1 * FROM c
+              WHERE c.stageId = @stageId
+                AND STARTSWITH(c.labels, 'MFMI')
+              ORDER BY c.time ASC")
+            .WithParameter("@stageId", stageId);
+
+        var result = await FetchAll(query, ct);
+        return result.FirstOrDefault();
+    }
+
     public async Task<List<TimeEntry>> GetByStageIdAndCarIdAndDriverIdAndTime(int stageId, int carId, Guid driverId, TimeOnly time)
     {
         int centiseconds = TimeOnlyToCentiseconds(time);
