@@ -8,6 +8,7 @@
 @inject MessageHelper MessageHelper
 @inject IStageService StageService
 @inject ICarService CarService
+@inject IDriverService DriverService
 
 <style>
 
@@ -94,6 +95,9 @@ else
 
     private bool _isLoading = false;
     private MfmiSummariesContestInfoViewModel _viewModel;
+
+    [Parameter]
+    public required IContest<MfmiParticipant> Contest { get; set; }
 
     /// <summary>
     /// Label to filter Time Entries by MFMI edition
@@ -197,7 +201,7 @@ else
             foreach (var stage in stages) 
             {
                 var standings = MfmiHelper.IsStageAllowedToDisplayForCompetitionDay(competitionDay, stage.Code)
-                    ? await MfmiHelper.GetStandingsInfo(TimeEntryService, stage, LabelFilter)
+                    ? await MfmiHelper.GetStandingsInfo(TimeEntryService, DriverService, stage, LabelFilter, Contest)
                     : [];
                 standingsByStageId.Add(stage.Id, standings);
             }
@@ -258,7 +262,7 @@ else
             .ToDictionary(x => x.item, x => vm.Entries.Count - x.rank);
         foreach (var entry in vm.Entries)
         {
-            if (entry.Time == TimeSpan.MaxValue)
+            if (entry.Time == Utils.TimeSpanNaValue)
             {
                 entry.Points = 0;
             }
@@ -308,7 +312,7 @@ else
             {
                 var entry = s.Entries.FirstOrDefault(x => x.DriverFriendlyName == dFriendlyName);
                 totalPoints += entry?.Points ?? 0;
-                if (entry is null || entry.Time == TimeSpan.MaxValue)
+                if (entry is null || entry.Time == Utils.TimeSpanNaValue)
                 {
                     isGlobalNa = true;
                 }
@@ -320,8 +324,8 @@ else
             TimeSpan timeWcb;
             if (isGlobalNa)
             {
-                totalTime = TimeSpan.MaxValue;
-                timeWcb = TimeSpan.MaxValue;
+                totalTime = Utils.TimeSpanNaValue;
+                timeWcb = Utils.TimeSpanNaValue;
             }
             else
             {

@@ -1,5 +1,6 @@
 ﻿using RC2K.DomainModel;
 using RC2K.Logic.Interfaces;
+using RC2K.Presentation.Blazor.Views.Pages.Contests.Mfmi23;
 using RC2K.Utils;
 
 namespace RC2K.Presentation.Blazor.Views.Pages.Contests.Definitions;
@@ -31,7 +32,12 @@ public static class MfmiHelper
         return false;
     }
 
-    public async static Task<List<StandingsInfo>> GetStandingsInfo(ITimeEntryService timeEntryService, Stage stage, string labelFilter)
+    public async static Task<List<StandingsInfo>> GetStandingsInfo(
+        ITimeEntryService timeEntryService,
+        IDriverService driverService,
+        Stage stage,
+        string labelFilter,
+        IContest<MfmiParticipant> contest)
     {
         var timeEntries = (await timeEntryService.Get(stage.Id, hideMfmi26: false))
             .Where(x => x.Labels?.Contains(labelFilter) ?? false)
@@ -51,6 +57,23 @@ public static class MfmiHelper
             Time = te.Time.ToTimeSpan()
         }).ToList();
 
+        // fill N/A drivers (DNS, DSQ, DNF)
+        foreach (var d in contest.Participants.Select(x => x.Name))
+        {
+            if (!res.Any(x => x.Driver.FriendlyName == d))
+            {
+                var driver = (await driverService.GetByName(d))!;
+                res.Add(new StandingsInfo
+                {
+                    Driver = driver,
+                    Gap = TimeSpan.Zero,
+                    Proofs = [],
+                    Rank = -1,
+                    Time = RC2K.Utils.Utils.TimeSpanNaValue
+                });
+            }
+        }
+
         var standings =
             res.OrderBy(x => x.Time)
                .GroupBy(x => x.Time)
@@ -58,8 +81,6 @@ public static class MfmiHelper
         var ranks = Utils.Utils.CalculateRanked(standings).ToDictionary(x => x.item, x => x.rank);
         res.ForEach(s => s.Rank = ranks[s] + 1);
         res = res.OrderBy(x => x.Rank).ToList();
-
-        // TODO: add N/A: DNS, DSQ, DNF
 
         return res;
     }
@@ -93,7 +114,7 @@ public static class MfmiHelper
                 }
 
                 var entry = v.FirstOrDefault(x => x.Driver.Id == d.Id);
-                if (entry is null)
+                if (entry is null || entry.Time == RC2K.Utils.Utils.TimeSpanNaValue)
                 {
                     isGlobalNa = true;
                 }
@@ -104,7 +125,7 @@ public static class MfmiHelper
             }
             if (isGlobalNa)
             {
-                totalTime = TimeSpan.MaxValue;
+                totalTime = RC2K.Utils.Utils.TimeSpanNaValue;
             }
             info.Time = totalTime;
             res.Add(info);

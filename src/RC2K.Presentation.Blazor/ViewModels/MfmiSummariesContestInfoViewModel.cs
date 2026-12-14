@@ -25,9 +25,9 @@ public class MfmiSummariesEntryListItemViewModel
     public required string Group { get; init; }
     public int CarId { get; set; }
     public TimeSpan Time { get; set; }
-    public string TimeDisplay => (Time == TimeSpan.MaxValue) ? "N/A" : Time.ToString(@"h\:mm\:ss\.ff");
+    public string TimeDisplay => (Time == Utils.Utils.TimeSpanNaValue) ? "N/A" : Time.ToString(@"h\:mm\:ss\.ff");
     public TimeSpan TimeWcb { get; set; }
-    public string TimeWcbDisplay => (Time == TimeSpan.MaxValue) ? "N/A" : TimeWcb.ToString(@"h\:mm\:ss\.ff");
+    public string TimeWcbDisplay => (Time == Utils.Utils.TimeSpanNaValue) ? "N/A" : TimeWcb.ToString(@"h\:mm\:ss\.ff");
     public int Points { get; set; }
 }
 

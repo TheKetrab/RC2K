@@ -25,7 +25,7 @@ public class Mfmi23Contest : IContest<Mfmi23Participant>
     };
     public bool IsContestActive => Mfmi23Helper.GetCompetitionDay() < 20;
 
-    public List<Mfmi23Participant> Participants { get; } =
+    public IEnumerable<Mfmi23Participant> Participants { get; } =
     [
         new("Ephemeral", "Mitsubishi Lancer Evo IV", 25, 1, "https://redchili385.github.io/RC2K_JanuaryContest_2020/resources/driver_profiles/MFMI23/g1_ephemeral.png" ),
         new("Tribell", "Peugeot 206 WRC", 39, 1, "https://redchili385.github.io/RC2K_JanuaryContest_2020/resources/driver_profiles/MFMI23/g1_tribell.png" ),
@@ -44,5 +44,4 @@ public class Mfmi23Contest : IContest<Mfmi23Participant>
         new("P. Klima", "Mitsubishi Lancer Evo V", 77, 4, "https://redchili385.github.io/RC2K_JanuaryContest_2020/resources/driver_profiles/MFMI23/g4_p.klima.png" ),
         new("Kryspa7", "Subaru Impreza WRC", 7, 4, "https://redchili385.github.io/RC2K_JanuaryContest_2020/resources/driver_profiles/MFMI23/g4_kryspa7.png" ),
     ];
-
 }

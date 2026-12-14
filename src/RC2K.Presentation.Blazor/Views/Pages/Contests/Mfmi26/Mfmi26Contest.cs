@@ -11,7 +11,7 @@ public class Mfmi26Contest : IContest<Mfmi26Participant>
     };
     public bool IsContestActive => Mfmi26Helper.GetCompetitionDay() < 20;
 
-    public List<Mfmi26Participant> Participants { get; } =
+    public IEnumerable<Mfmi26Participant> Participants { get; } =
     [
          new("Diatosta", "Peugeot 206 WRC", 67, 3), // XsaraTorrada
          new("Red_T", "Mitsubishi Lancer Evo V", 19, 2),

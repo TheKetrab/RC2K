@@ -7,6 +7,7 @@
 @inject MessageHelper MessageHelper
 @inject IStageService StageService
 @inject ICarService CarService
+@inject IDriverService DriverService
 @inject IMemoryCache Cache
 
 <style>
@@ -115,6 +116,8 @@ else
     private bool _isLoading = false;
     private MfmiStandingsContestInfoViewModel _viewModel;
 
+    [Parameter]
+    public required IContest<MfmiParticipant> Contest { get; init; }
 
     [Parameter]
     public RallyCode RallyCode { get; set; }
@@ -182,7 +185,7 @@ else
         foreach (var s in stages)
         {
             var standings = MfmiHelper.IsStageAllowedToDisplayForCompetitionDay(competitionDay, s.Code)
-                ? await MfmiHelper.GetStandingsInfo(TimeEntryService, s, LabelFilter)
+                ? await MfmiHelper.GetStandingsInfo(TimeEntryService, DriverService, s, LabelFilter, Contest)
                 : [];
             var vm = await GetViewModelForStage(s, standings);
 

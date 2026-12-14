@@ -6,6 +6,10 @@ namespace RC2K.Utils;
 
 public static class Utils
 {
+    public static readonly TimeSpan TimeSpanNaValue = TimeSpan.FromHours(20);
+
+    public static readonly long TimeNaValueCentiseconds = TimeSpanNaValue.ToCentiseconds();
+
     public static int TimeOnlyToCentiseconds(TimeOnly time) => time.ToCentiseconds();
 
     public static TimeOnly CentisecondsToTimeOnly(int centiseconds) => centiseconds.ToTimeOnly();
