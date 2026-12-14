@@ -8,12 +8,12 @@ public static class Mfmi24Helper
     static Mfmi24Helper()
     {
         var contest = ContestsDefinitions.Instance.Mfmi24;
-        contest.Participants.ForEach(x =>
+        foreach (var p in contest.Participants)
         {
-            _name2nr.Add(x.Name, x.Nr);
-            _name2group.Add(x.Name, x.Group);
-            _name2car.Add(x.Name, x.Car);
-        });
+            _name2nr.Add(p.Name, p.Nr);
+            _name2group.Add(p.Name, p.Group);
+            _name2car.Add(p.Name, p.Car);
+        }
     }
 
     private static readonly Dictionary<string, int> _name2nr = [];

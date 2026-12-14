@@ -33,6 +33,13 @@ public static class BuilderConfiguration
     /// </summary>
     public static WebApplicationBuilder ConfigureRazor(this WebApplicationBuilder builder)
     {
+#if DEBUG
+        if (builder.Environment.IsProduction())
+        {
+            builder.Configuration.AddUserSecrets<Program>(optional: true);
+        }
+#endif
+
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
 
@@ -165,7 +172,7 @@ public static class BuilderConfiguration
             .ReadFrom.Configuration(builder.Configuration)
             .Enrich.WithExceptionDetails()
             .Enrich.WithEnvironmentName()
-            .WriteTo.Console(new Serilog.Formatting.Json.JsonFormatter()));
+            .WriteTo.Console(new SingleLineTextFormatter()));
 
         return builder;
     }

@@ -8,13 +8,14 @@
 @inherits BaseMfmi24Page
 
 <MfmiSummaries LabelFilter="MFMI24"
+               Contest="@Contest"
                GetGroupFunc="Mfmi24Helper.GetGroup"
                GetNrFunc="Mfmi24Helper.GetNr"
                GetCarFunc="Mfmi24Helper.GetCar"
                GetCompetitionDayFunc="Mfmi24Helper.GetCompetitionDay"
                GetCalculatedViewModelFunc="CosmosCacheGet"
                SetCalculatedViewModelFunc="CosmosCacheSet"
-               GetCarModifierFund="Mfmi24.GetCarModifier"
+               GetCarModifierFunc="Mfmi24Helper.GetCarModifier"
                IgnoreCacheGet="IgnoreCache"/>
 
 @code {

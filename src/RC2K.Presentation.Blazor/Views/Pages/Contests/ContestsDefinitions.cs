@@ -12,9 +12,9 @@ public interface IContest
     bool IsContestActive { get; }
 }
 
-public interface IContest<TParticipant> : IContest where TParticipant : IParticipant
+public interface  IContest<out TParticipant> : IContest where TParticipant : IParticipant
 {
-    List<TParticipant> Participants { get; }
+    IEnumerable<TParticipant> Participants { get; }
 }
 
 public interface IParticipant

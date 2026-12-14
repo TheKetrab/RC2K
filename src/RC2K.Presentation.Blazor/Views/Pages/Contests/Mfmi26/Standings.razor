@@ -13,8 +13,10 @@
 @inject IUserService UserService
 @inject MessageHelper MessageHelper
 @inject IStageService StageService
+@inject IDriverService DriverService
 
-<MfmiStandings MainLink="@Contest.MainLink" 
+<MfmiStandings MainLink="@Contest.MainLink"
+               Contest="@Contest"
                RallyCode="RallyCode"
                LabelFilter="MFMI26"
                GetGroupFunc="Mfmi26Helper.GetGroup"
@@ -67,7 +69,7 @@
             stagesNames.Add(stage.StageData!.Name);
 
             var standings = MfmiHelper.IsStageAllowedToDisplayForCompetitionDay(competitionDay, stage.Code)
-                ? await MfmiHelper.GetStandingsInfo(TimeEntryService, stage, "MFMI26")
+                ? await MfmiHelper.GetStandingsInfo(TimeEntryService, DriverService, stage, "MFMI26", Contest)
                 : [];
 
             var worldRecord = await TimeEntryService.GetMfmiWorldRecord(stage.Id);

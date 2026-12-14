@@ -7,7 +7,8 @@
 @page "/contests/mfmi25/standings/{rally}"
 @inherits BaseMfmi25Page
 
-<MfmiStandings MainLink="@Contest.MainLink" 
+<MfmiStandings MainLink="@Contest.MainLink"
+               Participants="@Contest.Participants"
                RallyCode="RallyCode"
                LabelFilter="MFMI25"
                GetGroupFunc="Mfmi25Helper.GetGroup"
