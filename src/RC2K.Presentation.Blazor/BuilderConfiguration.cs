@@ -165,7 +165,7 @@ public static class BuilderConfiguration
             .ReadFrom.Configuration(builder.Configuration)
             .Enrich.WithExceptionDetails()
             .Enrich.WithEnvironmentName()
-            .WriteTo.Console(new Serilog.Formatting.Json.JsonFormatter()));
+            .WriteTo.Console(new SingleLineTextFormatter()));
 
         return builder;
     }
