@@ -33,6 +33,13 @@ public static class BuilderConfiguration
     /// </summary>
     public static WebApplicationBuilder ConfigureRazor(this WebApplicationBuilder builder)
     {
+#if DEBUG
+        if (builder.Environment.IsProduction())
+        {
+            builder.Configuration.AddUserSecrets<Program>(optional: true);
+        }
+#endif
+
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
 
