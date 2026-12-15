@@ -62,7 +62,7 @@ public static class Mfmi26Helper
         if (utcNow <= UtcFromPolishTime(2026, 12, 13, 20)) return 17;
         if (utcNow <= UtcFromPolishTime(2026, 12, 14, 20)) return 18;
 
-        if (utcNow <= UtcFromPolishTime(2026, 12, 12, 20)) return 106;
+        if (utcNow <= UtcFromPolishTime(2026, 12, 15, 20)) return 106;
 
         return 20; // competition ended
     }
