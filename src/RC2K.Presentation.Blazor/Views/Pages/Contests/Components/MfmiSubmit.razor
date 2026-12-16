@@ -96,7 +96,9 @@ else
         Driver? currentDriver = await DriverService.GetByName(DriverName);
         Guid currentDriverId = currentDriver?.Id ?? Guid.Empty;
 
-        TimeEntry? te = (await TimeEntryService.Get(stageId, hideMfmi26: false)).Where(x => x.DriverId == currentDriverId && (x.Labels?.Contains(Label) ?? false)).FirstOrDefault();
+        TimeEntry? te = (await TimeEntryService.Get(stageId, explicitLabels: [Label]))
+            .Where(x => x.DriverId == currentDriverId && (x.Labels?.Contains(Label) ?? false))
+            .FirstOrDefault();
         if (te is null)
         {
             return;
@@ -170,7 +172,7 @@ else
         foreach (var stage in stagesForToday)
         {
             TimeEntry? sentTimeEntry =
-                (await TimeEntryService.Get(stage.Id, hideMfmi26: false))
+                (await TimeEntryService.Get(stage.Id, explicitLabels: [Label]))
                 .Where(x => x.DriverId == currentDriverId && (x.Labels?.Contains(Label) ?? false))
                 .FirstOrDefault();
             _stagesForToday.Add((sentTimeEntry, stage));

@@ -45,13 +45,19 @@ public class TimeEntryService : ITimeEntryService
         };
     }
 
-    public async Task<List<TimeEntry>> Get(int stageId, int? carId = null, CancellationToken ct = default, bool hideMfmi26 = true)
+    public async Task<List<TimeEntry>> Get(int stageId, int? carId = null, CancellationToken ct = default, string[]? explicitLabels = null)
     {
+        string[] standardLabels = [
+            "TA", "A8", "Arcade", "BRC",
+            "BRC20",
+            "MFMI18", "MFMI19", "MFMI20", "MFMI21", "MFMI22", "MFMI23", "MFMI24", "MFMI25", "MFMI26"
+        ];
+
         string cacheKey = carId is not null
             ? $"{ByStageIdAndCarIdCacheKey}_{stageId}_{carId}"
             : $"{ByStageIdCacheKey}_{stageId}";
 
-        bool canUseCache = hideMfmi26;
+        bool canUseCache = explicitLabels is null;
         if (canUseCache && _cache.TryGetValue<List<TimeEntry>>(cacheKey, out var cachedValue))
         {
             return cachedValue!;
@@ -61,10 +67,15 @@ public class TimeEntryService : ITimeEntryService
             ? await _timeEntryRepository.GetByStageIdAndCarId(stageId, carId.Value, ct)
             : await _timeEntryRepository.GetByStageId(stageId, ct);
 
-        // temporary hide MFMI26 labels
-        if (hideMfmi26)
+        if (explicitLabels is not null)
         {
-            timeEntries = timeEntries.Where(x => !(x.Labels?.Contains("MFMI26") ?? false)).ToList();
+            // show only explicitly requested labels
+            timeEntries = timeEntries.Where(x => x.Labels is not null && explicitLabels.Contains(x.Labels)).ToList();
+        }
+        else
+        {
+            // allow only standard labels to display
+            timeEntries = timeEntries.Where(x => x.Labels is null || standardLabels.Contains(x.Labels)).ToList();
         }
 
         await timeEntries.FillFullData(_fillers.TimeEntryFiller, _fillers, ct);

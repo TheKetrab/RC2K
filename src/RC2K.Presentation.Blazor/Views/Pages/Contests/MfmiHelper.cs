@@ -20,7 +20,7 @@ public static class MfmiHelper
     {
         foreach (var stageId in stageIds)
         {
-            bool anyTimeEntry = (await timeEntryService.Get(stageId, hideMfmi26: false))
+            bool anyTimeEntry = (await timeEntryService.Get(stageId, explicitLabels: [labelFilter]))
                 .Any(x => (x.Labels?.Contains(labelFilter) ?? false) && x.DriverId == driverId);
 
             if (!anyTimeEntry)
@@ -39,7 +39,7 @@ public static class MfmiHelper
         string labelFilter,
         IContest<MfmiParticipant> contest)
     {
-        var timeEntries = (await timeEntryService.Get(stage.Id, hideMfmi26: false))
+        var timeEntries = (await timeEntryService.Get(stage.Id, explicitLabels: [labelFilter]))
             .Where(x => x.Labels?.Contains(labelFilter) ?? false)
             .ToList();
 
