@@ -1,0 +1,41 @@
+# Default: detect text files and normalize to LF in the repo
+* text=auto eol=lf
+
+# C# / .NET source, project, and config files
+*.cs          text eol=lf
+*.csproj      text eol=lf
+*.sln         text eol=lf
+*.slnx        text eol=lf
+*.props       text eol=lf
+*.targets     text eol=lf
+*.razor       text eol=lf
+*.cshtml      text eol=lf
+*.xaml        text eol=lf
+*.json        text eol=lf
+*.xml         text eol=lf
+*.config      text eol=lf
+*.editorconfig text eol=lf
+*.md          text eol=lf
+*.yml         text eol=lf
+*.yaml        text eol=lf
+
+# Scripts that often require CRLF on Windows
+*.bat         text eol=crlf
+*.cmd         text eol=crlf
+*.ps1         text eol=crlf
+
+# Binary assets (do not touch line endings or diff as text)
+*.png         binary
+*.jpg         binary
+*.jpeg        binary
+*.gif         binary
+*.ico         binary
+*.webp        binary
+*.dll         binary
+*.exe         binary
+*.pdb         binary
+*.nupkg       binary
+*.snk         binary
+*.pfx         binary
+*.woff        binary
+*.woff2       binary
