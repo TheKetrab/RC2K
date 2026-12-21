@@ -24,7 +24,7 @@ public class TimeEntryService : ITimeEntryService
     private const string ByStageIdAndCarIdCacheKey = "TimeEntryRepository_ByStageIdAndCarId";
     private const string MfmiWorldRecordCacheKey = "TimeEntryRepository_MfmiWorldRecord";
     private readonly HashSet<string> _cachedKeys = [];
-    
+
     public TimeEntryService(ITimeEntryRepository timeEntryRepository,
                             IVerifyInfoRepository verifyInfoRepository,
                             IPointsProvider pointsProvider,
@@ -48,8 +48,8 @@ public class TimeEntryService : ITimeEntryService
     public async Task<List<TimeEntry>> Get(int stageId, int? carId = null, CancellationToken ct = default, string[]? explicitLabels = null)
     {
         string[] standardLabels = [
-            "TA", "A8", "Arcade", "BRC",
-            "BRC20",
+            "TA", "A8", "Arcade", "BRC", "HST",
+            "BRC20", "ARC",
             "MFMI18", "MFMI19", "MFMI20", "MFMI21", "MFMI22", "MFMI23", "MFMI24", "MFMI25", "MFMI26"
         ];
 
@@ -70,12 +70,18 @@ public class TimeEntryService : ITimeEntryService
         if (explicitLabels is not null)
         {
             // show only explicitly requested labels
-            timeEntries = timeEntries.Where(x => x.Labels is not null && explicitLabels.Contains(x.Labels)).ToList();
+            timeEntries = timeEntries
+                .Where(x => x.Labels is not null &&
+                    x.Labels.Split(",").Any(y => explicitLabels.Contains(y)))
+                .ToList();
         }
         else
         {
             // allow only standard labels to display
-            timeEntries = timeEntries.Where(x => x.Labels is null || standardLabels.Contains(x.Labels)).ToList();
+            timeEntries = timeEntries
+                .Where(x => x.Labels is null ||
+                    x.Labels.Split(",").Any(y => standardLabels.Contains(y)))
+                .ToList();
         }
 
         await timeEntries.FillFullData(_fillers.TimeEntryFiller, _fillers, ct);
@@ -252,8 +258,8 @@ public class TimeEntryService : ITimeEntryService
         Dictionary<Guid, int> carPointsA5ByDriver = GetDriverIdToCarPointsByClass(colCp, 5);
         Dictionary<Guid, int> carPointsBonusByDriver = GetDriverIdToCarPointsByClass(colCp, Car.BonusClass);
 
-        Dictionary<Guid, int> totalPointsByDriver = new[] 
-        { 
+        Dictionary<Guid, int> totalPointsByDriver = new[]
+        {
             generalPointsByDriver,
             carPointsA8ByDriver,
             carPointsA7ByDriver,
@@ -275,7 +281,7 @@ public class TimeEntryService : ITimeEntryService
             carPointsA7ByDriver,
             carPointsA6ByDriver,
             carPointsA5ByDriver,
-            carPointsBonusByDriver            
+            carPointsBonusByDriver
         );
     }
 
@@ -295,7 +301,7 @@ public class TimeEntryService : ITimeEntryService
             Dictionary<Guid, int> carPoints = _pointsProvider.CalculateCarStagePoints(timeEntries);
 
             PointsInfo pointsInfo = CalculatePointsInfo(timeEntries, generalPoints, carPoints);
-            
+
             if (maximum > 0)
             {
                 // cut off to get only top 'maximum' (cut off is NOT for points info on purpose)
@@ -331,7 +337,7 @@ public class TimeEntryService : ITimeEntryService
         SetCachedValue(cacheKey, res);
         return res;
     }
-        
+
 
     public async Task<TimeEntry?> GetMfmiWorldRecord(int stageId, CancellationToken ct = default)
     {
